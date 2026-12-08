@@ -5517,3 +5517,88 @@ async def watsonx_proxy_route(
         fastapi_response,
         user_api_key_dict,
     )
+
+@router.api_route(
+    "/minimax/{endpoint:path}",
+    methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    tags=["MiniMax Pass-through", "pass-through"],
+)
+async def minimax_proxy_route(
+    endpoint: str,
+    request: Request,
+    fastapi_response: Response,
+    user_api_key_dict: UserAPIKeyAuth = Depends(user_api_key_auth),
+):
+    """
+    MiniMax pass-through endpoint.
+    Allows using MiniMax's native API surface with automatic credential management.
+    [Docs](https://platform.minimax.io/docs/api-reference/api-overview)
+    """
+    from litellm.types.utils import LlmProviders
+    from litellm.utils import ProviderConfigManager
+
+    provider_config: Final = ProviderConfigManager.get_provider_passthrough_config(
+        provider=LlmProviders.MINIMAX,
+        model="",
+    )
+
+    if provider_config is None:
+        raise HTTPException(status_code=404, detail="MiniMax passthrough config not found")
+
+    minimax_credentials: Final = passthrough_endpoint_router.get_proxy_wide_deployment_credentials(
+        custom_llm_provider="minimax"
+    )
+    api_key: Final = (
+        minimax_credentials.api_key if minimax_credentials is not None else 
+        passthrough_endpoint_router.get_credentials(custom_llm_provider="minimax", region_name=None)
+    )
+    api_base: Final = (
+        minimax_credentials.api_base if minimax_credentials is not None else 
+        get_secret_str("MINIMAX_API_BASE")
+    )
+
+    # Get complete URL (handles version prefix removal)
+    complete_url, _ = provider_config.get_complete_url(
+        api_base=api_base,
+        api_key=api_key,
+        model="",
+        endpoint=endpoint,
+        request_query_params=None,
+        litellm_params={},
+    )
+
+    # Get auth headers
+    auth_headers: Final = provider_config.validate_environment(
+        headers={},
+        model="",
+        messages=[],
+        optional_params={},
+        litellm_params={},
+        api_key=api_key,
+        api_base=api_base,
+    )
+
+    # Check for streaming
+    is_streaming_request = False
+    if request.method == "POST":
+        if "multipart/form-data" not in request.headers.get("content-type", ""):
+            _request_body = await _json_request_body(request)
+        else:
+            _request_body = await get_form_data(request)
+
+        if _request_body.get("stream"):
+            is_streaming_request = True
+
+    endpoint_func: Final = create_pass_through_route(
+        endpoint=endpoint,
+        target=str(complete_url),
+        custom_headers=auth_headers,
+        is_streaming_request=is_streaming_request,
+        custom_llm_provider="minimax",
+    )
+
+    return await endpoint_func(
+        request,
+        fastapi_response,
+        user_api_key_dict,
+    )

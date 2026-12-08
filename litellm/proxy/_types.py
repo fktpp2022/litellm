@@ -446,6 +446,7 @@ class LiteLLMRoutes(enum.Enum):
         "/gigachat",
         "/watsonx",
         "/nvidia_nim",
+        "/minimax",
         "/deepgram",
         "/fal_ai",
     ]

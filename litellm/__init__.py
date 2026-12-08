@@ -1764,6 +1764,8 @@ if TYPE_CHECKING:
     )
     from .llms.empower.chat.transformation import EmpowerChatConfig as EmpowerChatConfig
     from .llms.minimax.chat.transformation import MinimaxChatConfig as MinimaxChatConfig
+    from .llms.minimax.native.transformation import MinimaxNativeChatConfig as MinimaxNativeChatConfig
+
     from .llms.aiohttp_openai.chat.transformation import (
         AiohttpOpenAIChatConfig as AiohttpOpenAIChatConfig,
     )

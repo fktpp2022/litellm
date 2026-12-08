@@ -6933,6 +6933,8 @@ def completion(
             response = _complete_cometapi(_dispatch_ctx)
         elif custom_llm_provider == "minimax":
             response = _complete_minimax(_dispatch_ctx)
+        elif custom_llm_provider == "minimax_native":
+            response = _complete_minimax(_dispatch_ctx)
         elif custom_llm_provider == "hosted_vllm":
             response = _complete_hosted_vllm(_dispatch_ctx)
         elif custom_llm_provider == "edenai":
