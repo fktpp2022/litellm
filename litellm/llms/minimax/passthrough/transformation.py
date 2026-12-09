@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import re
 from abc import abstractmethod
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Final
 
 import httpx
 
-from litellm.constants import PLACEHOLDER_API_KEY
 from litellm.llms.base_llm.passthrough.transformation import BasePassthroughConfig
 from litellm.secret_managers.main import get_secret_str
 from litellm.types.llms.openai import AllMessageValues
@@ -18,19 +16,16 @@ if TYPE_CHECKING:
     from litellm.litellm_core_utils.litellm_logging import Logging as LiteLLMLoggingObj
     from litellm.llms.base_llm.passthrough.transformation import LoggedRelayResponse
 
-API_VERSION_SEGMENT: Final = re.compile(r"^v\d+$")
+from litellm.llms.minimax.common_utils import _API_SURFACE_SUFFIX
 
 def without_repeated_version_prefix(api_base: str, native_endpoint: str) -> str:
     url: Final = httpx.URL(api_base)
-    base_segments: Final = tuple(segment for segment in url.path.split("/") if segment)
+    base_url: Final = url.copy_with(path=_API_SURFACE_SUFFIX.sub("", url.path), query=None)
+    base_segments: Final = tuple(segment for segment in base_url.path.split("/") if segment)
     first_native_segment: Final = native_endpoint.lstrip("/").split("/", 1)[0]
-    repeated: Final = (
-        bool(base_segments)
-        and API_VERSION_SEGMENT.match(first_native_segment) is not None
-        and base_segments[-1] == first_native_segment
-    )
+    repeated: Final = bool(base_segments) and bool(first_native_segment) and base_segments[-1] == first_native_segment
     kept_segments: Final = base_segments[:-1] if repeated else base_segments
-    return str(url.copy_with(path="/" + "/".join(kept_segments), query=None)).rstrip("/")
+    return str(base_url.copy_with(path="/" + "/".join(kept_segments), query=None)).rstrip("/")
 
 class MinimaxPassthroughConfig(BasePassthroughConfig):
     def is_streaming_request(self, endpoint: str, request_data: Mapping[str, object]) -> bool:
