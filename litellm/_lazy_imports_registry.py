@@ -113,6 +113,7 @@ LAZY_ATTRIBUTES: Final[Mapping[str, Mapping[str, tuple[str, str]]]] = MappingPro
                 "CompactifAIChatConfig": (".llms.compactifai.chat.transformation", "CompactifAIChatConfig"),
                 "EmpowerChatConfig": (".llms.empower.chat.transformation", "EmpowerChatConfig"),
                 "MinimaxChatConfig": (".llms.minimax.chat.transformation", "MinimaxChatConfig"),
+                "MinimaxNativeChatConfig": (".llms.minimax.native.transformation", "MinimaxNativeChatConfig"),
                 "AiohttpOpenAIChatConfig": (".llms.aiohttp_openai.chat.transformation", "AiohttpOpenAIChatConfig"),
                 "HuggingFaceChatConfig": (".llms.huggingface.chat.transformation", "HuggingFaceChatConfig"),
                 "HuggingFaceEmbeddingConfig": (
