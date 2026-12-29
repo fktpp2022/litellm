@@ -9,7 +9,7 @@ import httpx
 
 import litellm
 from litellm.litellm_core_utils.url_utils import join_api_base
-from litellm.llms.minimax.common_utils import minimax_error_from_body, raise_minimax_error
+from litellm.llms.minimax.common_utils import minimax_envelope_failure, raise_minimax_error
 from litellm.llms.openai.chat.gpt_transformation import OpenAIGPTConfig
 from litellm.secret_managers.main import get_secret_str
 from litellm.types.llms.openai import AllMessageValues, ChatCompletionToolParam
@@ -122,15 +122,10 @@ class MinimaxChatConfig(OpenAIGPTConfig):
         json_mode: bool | None = None,
     ) -> "ModelResponse":
         if raw_response.status_code == 200:
-            try:
-                body = raw_response.json()
-            except ValueError:
-                body = None
-            if isinstance(body, Mapping):
-                failure = minimax_error_from_body(body)
-                if failure is not None:
-                    status_code, message = failure
-                    raise_minimax_error(status_code, message, model, raw_response)
+            failure: tuple[int, str] | None = minimax_envelope_failure(raw_response)
+            if failure is not None:
+                status_code, message = failure
+                raise_minimax_error(status_code, message, model, raw_response)
         return super().transform_response(
             model=model,
             raw_response=raw_response,

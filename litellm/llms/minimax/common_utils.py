@@ -178,3 +178,14 @@ def minimax_safety_error(model: object, message: str, original_exception: object
     if not isinstance(original_exception, MinimaxImageError) or _SAFETY_CHECK_CODE.search(message) is None:
         return None
     return ContentPolicyViolationError(message=message, model=str(model), llm_provider="minimax")
+
+
+def minimax_envelope_failure(response: httpx.Response) -> tuple[int, str] | None:
+    """Extract error from a 200 response body if it carries a MiniMax failure."""
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    if isinstance(body, Mapping):
+        return minimax_error_from_body(body)
+    return None
