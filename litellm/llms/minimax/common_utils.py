@@ -130,6 +130,15 @@ def minimax_images_url(api_base: str, endpoint: str) -> str:
     return join_api_base(root, f"v1/{endpoint}")
 
 
+def minimax_messages_url(api_base: str) -> str:
+    # One deployment serves both surfaces: a chat-shaped base (.../v1) must
+    # still reach MiniMax's anthropic route.
+    base_url: Final = api_base.rstrip("/")
+    parts: Final = urlsplit(base_url)
+    root: Final = urlunsplit(parts._replace(path=_API_SURFACE_SUFFIX.sub("", parts.path)))
+    return join_api_base(root, "anthropic/v1/messages")
+
+
 def image_params_without_stream(params: Mapping[str, object], drop_params: object) -> Mapping[str, object]:
     if _asks_to_stream(params.get("stream")) and not _drops_params(drop_params):
         raise UnsupportedParamsError(
