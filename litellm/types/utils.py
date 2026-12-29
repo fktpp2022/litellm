@@ -4935,7 +4935,6 @@ class LlmProviders(str, Enum):
     LANGFLOW = "langflow"
     MICROSOFT_365_COPILOT = "microsoft_365_copilot"
     MINIMAX = "minimax"
-    MINIMAX_NATIVE = "minimax_native"
     SYNTHETIC = "synthetic"
     APERTIS = "apertis"
     NANOGPT = "nano-gpt"

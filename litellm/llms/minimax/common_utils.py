@@ -7,7 +7,17 @@ import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 import litellm
-from litellm.exceptions import ContentPolicyViolationError, UnsupportedParamsError
+from litellm.exceptions import (
+    AuthenticationError,
+    BadRequestError,
+    ContentPolicyViolationError,
+    InternalServerError,
+    PaymentRequiredError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
+    UnsupportedParamsError,
+)
 from litellm.litellm_core_utils.url_utils import join_api_base
 from litellm.llms.base_llm.chat.transformation import BaseLLMException
 from litellm.types.utils import ImageObject, ImageResponse
@@ -15,6 +25,67 @@ from litellm.types.utils import ImageObject, ImageResponse
 _STREAM_FLAG: Final = TypeAdapter(bool)
 _SAFETY_CHECK_CODE: Final = re.compile(r"\((?:1026|1027)\)")
 _API_SURFACE_SUFFIX: Final = re.compile(r"/(?:anthropic(?:/v1(?:/messages)?)?|v[12])$")
+
+# MiniMax reports failures in the body of a 200 response, as
+# base_resp.status_code / base_resp.status_msg, and the numeric code is
+# the only thing that says WHICH failure it was.
+_MINIMAX_ERROR_STATUS: Final[Mapping[int, int]] = {
+    1000: 500,
+    1001: 408,
+    1002: 429,
+    1004: 401,
+    1008: 402,
+    1013: 429,
+    1024: 500,
+    1026: 400,
+    1027: 400,
+    1033: 500,
+    1039: 400,
+    2013: 400,
+}
+
+
+def minimax_error_from_body(body: Mapping[str, object]) -> tuple[int, str] | None:
+    """Return (status_code, message) when the body carries a MiniMax failure."""
+    base_resp = body.get("base_resp")
+    if not isinstance(base_resp, Mapping):
+        return None
+    raw_code = base_resp.get("status_code")
+    if raw_code is None:
+        return None
+    try:
+        code = int(raw_code)
+    except (TypeError, ValueError):
+        return None
+    if code == 0:
+        return None
+    status_msg = base_resp.get("status_msg")
+    message = str(status_msg) if status_msg else f"MiniMax error {code}"
+    return _MINIMAX_ERROR_STATUS.get(code, 500), f"{message} ({code})"
+
+
+def raise_minimax_error(status_code: int, message: str, model: str, response: httpx.Response) -> None:
+    # The upstream response carries HTTP 200 (the failure is in the body), and
+    # litellm's exception classes read status_code off the response, so hand
+    # them a response that reports the real status.
+    failure_response = httpx.Response(
+        status_code=status_code,
+        content=response.content,
+        request=response.request,
+    )
+    if status_code == 401:
+        raise AuthenticationError(message=message, model=model, llm_provider="minimax", response=failure_response)
+    if status_code == 402:
+        raise PaymentRequiredError(message=message, model=model, llm_provider="minimax", response=failure_response)
+    if status_code == 408:
+        raise Timeout(message=message, model=model, llm_provider="minimax", response=failure_response)
+    if status_code == 429:
+        raise RateLimitError(message=message, model=model, llm_provider="minimax", response=failure_response)
+    if status_code == 400:
+        raise BadRequestError(message=message, model=model, llm_provider="minimax", response=failure_response)
+    if status_code == 500:
+        raise InternalServerError(message=message, model=model, llm_provider="minimax", response=failure_response)
+    raise ServiceUnavailableError(message=message, model=model, llm_provider="minimax", response=failure_response)
 
 
 class MinimaxImageError(BaseLLMException):

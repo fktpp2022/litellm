@@ -10551,7 +10551,6 @@ class ProviderConfigManager:
             LlmProviders.WATSONX_TEXT: (lambda: litellm.IBMWatsonXAIConfig(), False),
             LlmProviders.EMPOWER: (lambda: litellm.EmpowerChatConfig(), False),
             LlmProviders.MINIMAX: (lambda: litellm.MinimaxChatConfig(), False),
-            LlmProviders.MINIMAX_NATIVE: (lambda: litellm.MinimaxNativeChatConfig(), False),
             LlmProviders.GITHUB: (lambda: litellm.GithubChatConfig(), False),
             LlmProviders.COMPACTIFAI: (lambda: litellm.CompactifAIChatConfig(), False),
             LlmProviders.GITHUB_COPILOT: (lambda: litellm.GithubCopilotConfig(), False),
