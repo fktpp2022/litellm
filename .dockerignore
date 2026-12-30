@@ -1,0 +1,41 @@
+# Build context excludes for this project's image build.
+#
+# The Dockerfile copies the whole tree into the builder with `COPY . .`, so
+# whatever is left here is shipped to the builder and uploaded first. These
+# entries are local build output and tooling state, never sources.
+#
+# The list mirrors the wheel's own source-exclude list in
+# litellm/packaging/litellm-core/pyproject.toml, so nothing that the image
+# needs is dropped from the tree.
+
+# Version control and CI state
+.git
+.github/wayfinder
+
+# Local agent and editor state
+.agents
+.claude
+.wayfinder
+skills-lock.json
+
+# Python environments and caches
+.venv
+.venv-typecheck
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+
+# Rust build output, and the compiled bridge, which the image builds itself
+**/target
+**/*.so
+**/*.pyd
+**/*.dylib
+
+# Node dependencies, installed inside the image
+**/node_modules
+
+# The runtime image carries no tests
+tests
